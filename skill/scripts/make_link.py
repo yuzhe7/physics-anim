@@ -20,7 +20,7 @@ import base64
 import json
 import sys
 
-DEFAULT_BASE = "https://your-domain.github.io/physics-anim/"
+DEFAULT_BASE = "https://yuzhe7.github.io/physics-anim/"
 
 
 def encode_scene_to_hash(scene: dict) -> str:
