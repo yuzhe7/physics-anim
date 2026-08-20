@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物理题动起来 · Physics Anim</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ======= 顶栏 ======= -->
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">⚛️</span>
+    <h1>物理题动起来</h1>
+    <span class="subtitle">受力分析 · 运动模拟 · 真题重现</span>
+  </div>
+  <div class="topbar-right">
+    <span id="llm-status" class="status-pill status-off">识别引擎未配置</span>
+    <button id="btn-settings" class="btn btn-ghost" title="识别引擎设置">⚙️ 设置</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ======= 左侧：输入与识别 ======= -->
+  <aside class="panel left-panel">
+    <section class="card">
+      <h2>① 上传题目图片</h2>
+      <div id="dropzone" class="dropzone">
+        <p class="dz-icon">📷</p>
+        <p>拖入或点击选择<br>物理大题图片</p>
+        <input type="file" id="file-input" accept="image/*" hidden>
+      </div>
+      <div id="image-preview-wrap" class="image-preview" hidden>
+        <img id="image-preview" alt="题目图片预览" title="点击查看完整原图">
+        <button id="btn-view-image" class="btn btn-small btn-ghost" title="查看完整原图">🔍</button>
+        <button id="btn-remove-image" class="btn btn-small btn-ghost" title="移除图片">✕</button>
+      </div>
+      <button id="btn-recognize" class="btn btn-primary btn-block" disabled>
+        🤖 识别并生成动画
+      </button>
+      <p class="hint" id="recognize-hint">识别引擎未配置，可先用示例场景或手动输入。</p>
+    </section>
+
+    <section class="card">
+      <h2>② 题型模板库（推荐）</h2>
+      <p class="hint">选题型 → 右侧改参数（倾角/质量/初速/力）→ 30 秒搭出题目，100% 准确。</p>
+      <select id="sample-select" class="select">
+        <option value="">— 选择经典题型 —</option>
+      </select>
+      <button id="btn-load-sample" class="btn btn-primary btn-block">▶ 加载题型模板</button>
+    </section>
+
+    <section class="card">
+      <h2>③ 高考真题库</h2>
+      <p class="hint">内置经典高考力学题，点一下就演示，参数已配好。</p>
+      <select id="exam-select" class="select">
+        <option value="">— 选择真题 —</option>
+      </select>
+      <button id="btn-load-exam" class="btn btn-primary btn-block">▶ 加载真题</button>
+      <div id="exam-question" class="exam-question">
+        <p class="placeholder-text">选择真题后，这里显示题目与关键物理量。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>④ 场景概览</h2>
+      <div id="scene-summary" class="scene-summary">
+        <p class="placeholder-text">尚未加载场景。上传题目图识别，或加载示例场景。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>⑤ 保存与分享</h2>
+      <div class="save-actions">
+        <button id="btn-save-local" class="btn btn-small">💾 存本机</button>
+        <button id="btn-export" class="btn btn-small">⬇ 导出</button>
+        <button id="btn-import" class="btn btn-small">⬆ 导入</button>
+        <button id="btn-share" class="btn btn-small">🔗 分享</button>
+      </div>
+      <input type="file" id="import-input" accept=".json,application/json" hidden>
+      <h3 class="saved-title">本机场景</h3>
+      <div id="saved-list" class="saved-list">
+        <p class="placeholder-text">暂无保存的场景</p>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ======= 中间：画布与控制 ======= -->
+  <main class="main-area">
+    <div class="canvas-wrap">
+      <canvas id="scene-canvas"></canvas>
+      <img id="bg-overlay" class="bg-overlay" hidden alt="原图叠加校准">
+      <div id="canvas-empty" class="canvas-empty">
+        <p>🧪</p>
+        <p>上传物理题图片识别，或从左侧加载示例场景<br>受力分析与运动过程将在这里动起来</p>
+      </div>
+      <div id="hover-tooltip" class="hover-tooltip" hidden></div>
+      <div id="axis-legend" class="axis-legend" hidden>
+        <span class="legend-x">→ x</span>
+        <span class="legend-y">↓ y</span>
+      </div>
+      <div id="force-legend" class="force-legend" hidden>
+        <span class="fl-item"><i class="dot dot-gravity"></i>重力</span>
+        <span class="fl-item"><i class="dot dot-normal"></i>支持力</span>
+        <span class="fl-item"><i class="dot dot-friction"></i>摩擦力</span>
+        <span class="fl-item"><i class="dot dot-applied"></i>外力</span>
+        <span class="fl-item"><i class="dot dot-net"></i>合力</span>
+        <span class="fl-item"><i class="dot dot-velocity"></i>速度</span>
+      </div>
+    </div>
+
+    <!-- 物理量曲线图 -->
+    <div class="chart-panel" id="chart-panel" hidden>
+      <div class="chart-head">
+        <span>📈 物理量曲线</span>
+        <select id="chart-type" class="select chart-select">
+          <option value="vt">v-t 图（速度）</option>
+          <option value="xt">x-t 图（水平位移）</option>
+          <option value="yt">y-t 图（竖直位移）</option>
+          <option value="energy">能量图（KE / PE / E）</option>
+        </select>
+      </div>
+      <canvas id="chart-canvas"></canvas>
+    </div>
+
+    <!-- 控制条 -->
+    <div class="controls" id="controls" hidden>
+      <button id="btn-play" class="btn btn-circle" title="播放/暂停">▶</button>
+      <button id="btn-step" class="btn btn-small" title="单步前进">⏭</button>
+      <button id="btn-reset" class="btn btn-small" title="回到初始状态（物理 + 视图）">↺</button>
+      <button id="btn-bg-overlay" class="btn btn-small" title="叠加显示题目原图，对照校准物体位置">🖼 原图</button>
+      <button id="btn-export-video" class="btn btn-small" title="导出动画视频">🎬 导出</button>
+      <div class="speed-control">
+        <span>速度</span>
+        <input type="range" id="speed-slider" min="0.1" max="3" step="0.1" value="1">
+        <span id="speed-value" class="mono">1.0×</span>
+      </div>
+      <div class="timeline">
+        <input type="range" id="timeline-slider" min="0" max="1000" value="0" step="1">
+        <span id="time-display" class="mono">t = 0.00 s</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ======= 右侧：参数编辑 ======= -->
+  <aside class="panel right-panel">
+    <div class="card">
+      <div class="card-head">
+        <h2>场景参数</h2>
+        <button id="btn-raw-json" class="btn btn-small btn-ghost">JSON</button>
+      </div>
+      <div id="editor" class="editor">
+        <p class="placeholder-text">加载场景后可在此调整物体与力参数，实时生效。</p>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ======= 设置弹窗 ======= -->
+<div id="settings-modal" class="modal-overlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>识别引擎设置</h2>
+      <button id="btn-close-settings" class="btn btn-ghost">✕</button>
+    </div>
+    <p class="hint">填写 OpenAI 兼容的多模态模型接口。未配置时使用示例场景与手动输入。</p>
+    <label class="field">
+      <span>API 地址 (Base URL)</span>
+      <input type="text" id="cfg-base-url" placeholder="https://open.bigmodel.cn/api/paas/v4" class="input">
+    </label>
+    <label class="field">
+      <span>API Key <em id="api-key-len" class="field-note"></em></span>
+      <input type="password" id="cfg-api-key" placeholder="sk-..." class="input">
+    </label>
+    <label class="field">
+      <span>视觉模型名</span>
+      <input type="text" id="cfg-model" placeholder="glm-4v-flash / qwen-vl-plus / gpt-4o / ..." class="input">
+    </label>
+    <div class="preset-row">
+      <span class="field-label">快速填入：</span>
+      <button class="btn btn-small preset-btn" data-preset="zhipu">智谱 GLM-4V</button>
+      <button class="btn btn-small preset-btn" data-preset="qwen">通义 Qwen-VL</button>
+      <button class="btn btn-small preset-btn" data-preset="openai">OpenAI</button>
+      <button class="btn btn-small preset-btn" data-preset="ollama">Ollama 本地</button>
+    </div>
+    <label class="field checkbox-field">
+      <input type="checkbox" id="cfg-save-key">
+      <span>在本机保存 API Key（localStorage）</span>
+    </label>
+    <div class="modal-actions">
+      <button id="btn-test-llm" class="btn">🔌 测试连接</button>
+      <button id="btn-save-settings" class="btn btn-primary">保存</button>
+    </div>
+    <p id="llm-test-result" class="hint"></p>
+  </div>
+</div>
+
+<!-- ======= 原始 JSON 弹窗 ======= -->
+<div id="json-modal" class="modal-overlay" hidden>
+  <div class="modal modal-wide">
+    <div class="modal-head">
+      <h2>场景 JSON</h2>
+      <button id="btn-close-json" class="btn btn-ghost">✕</button>
+    </div>
+    <p class="hint">可直接编辑并应用（也可在「场景概览」右侧面板中微调参数）。</p>
+    <textarea id="json-editor" class="json-editor" spellcheck="false"></textarea>
+    <div class="modal-actions">
+      <button id="btn-format-json" class="btn">格式化</button>
+      <button id="btn-apply-json" class="btn btn-primary">应用</button>
+    </div>
+    <p id="json-error" class="hint error-text"></p>
+  </div>
+</div>
+
+<!-- ======= 题目原图查看弹窗 ======= -->
+<div id="image-modal" class="modal-overlay" hidden>
+  <div class="image-modal-box">
+    <div class="modal-head">
+      <h2>题目原图</h2>
+      <div class="img-toolbar">
+        <button id="btn-img-segment" class="btn btn-small" title="框选分割物体（SAM）">✂️ 框选分割</button>
+        <button id="btn-img-clear-seg" class="btn btn-small" title="清空已分割的物体">🗑 清空</button>
+        <button id="btn-img-recognize-seg" class="btn btn-small btn-primary" title="用分割结果 + AI 理解生成动画">🔍 识别生成</button>
+        <button id="btn-img-zoom-in" class="btn btn-small" title="放大">＋</button>
+        <button id="btn-img-zoom-out" class="btn btn-small" title="缩小">－</button>
+        <button id="btn-img-reset" class="btn btn-small" title="重置">重置</button>
+        <button id="btn-close-image" class="btn btn-ghost" title="关闭">✕</button>
+      </div>
+    </div>
+    <div id="image-viewer" class="image-viewer">
+      <img id="image-viewer-img" alt="题目原图" draggable="false">
+      <canvas id="segment-canvas" class="segment-canvas"></canvas>
+    </div>
+    <p class="hint">滚轮缩放 · 按住拖动平移 · 双击重置 · 点击空白处关闭　|　「框选分割」后拖拽框选物体，AI 精确抠出位置</p>
+  </div>
+</div>
+
+<!-- ======= Toast ======= -->
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

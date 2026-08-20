@@ -1,0 +1,11 @@
+{
+  "name": "physics-anim",
+  "version": "0.1.0",
+  "description": "物理题动起来：从题目图片识别受力分析与运动过程，生成可交互动画",
+  "type": "module",
+  "scripts": {
+    "serve": "npx --yes http-server -p 8080 -c-1 .",
+    "check": "node scripts/check-syntax.mjs"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,1 @@
+{"world":{"gravity":9.8,"duration":8},"ground":{"type":"inclined","angle":-30},"objects":[{"id":"b1","name":"物块","shape":"rect","mass":2,"position":{"x":-4,"y":2.61},"velocity":{"x":0,"y":0},"friction":{"static":0.25,"kinetic":0.25},"forces":[]}]}

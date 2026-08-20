@@ -1,0 +1,8 @@
+# 临时/运行时文件
+.chrome-profile/
+*.log
+node_modules/
+.DS_Store
+
+# 部署测试产物
+skill/link_test.txt
